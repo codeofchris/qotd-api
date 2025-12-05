@@ -1,0 +1,103 @@
+#%RAML 1.0
+title: Quote of the Day API
+version: v1
+mediaType: application/json
+
+types:
+  Quote:
+    type: object
+    properties:
+      id?:
+        type: integer
+        description: Unique identifier of the quote
+        minimum: 1
+      quote:
+        type: string
+        description: The quote text
+        minLength: 1
+      author:
+        type: string
+        description: The author of the quote
+        minLength: 1
+      quoteDate:
+        type: date-only
+        description: Date this quote is assigned as the quote of the day
+        example: "2025-11-30"
+
+  ErrorResponse:
+    type: object
+    properties:
+      message:
+        type: string
+      details?:
+        type: string
+
+/quotes:
+  get:
+    description: |
+      Get the quote of the day.
+
+      - If no `date` query parameter is provided, returns the quote of the day for **today**.
+      - If `date` is provided, returns the quote of the day for that **specific date**.
+    queryParameters:
+      date?:
+        description: Date for which to fetch the quote of the day (optional).
+        type: date-only
+        example: "2025-11-30"
+    responses:
+      200:
+        body:
+          application/json:
+            type: Quote
+            example:
+              {
+                "id": 1,
+                "quote": "Simplicity is the ultimate sophistication.",
+                "author": "Leonardo da Vinci",
+                "quoteDate": "2025-11-30"
+              }
+      404:
+        body:
+          application/json:
+            type: ErrorResponse
+            example:
+              {
+                "message": "Quote not found for the requested date."
+              }
+
+  post:
+    description: |
+      Create or update the quote of the day for a specific date.
+
+      - Accepts `quote`, `author`, and `quoteDate` (format: `yyyy-MM-dd`).
+    body:
+      application/json:
+        type: Quote
+        examples:
+          createQuoteExample:
+            value:
+              quote: "Integration is like plumbing: nobody notices when it works."
+              author: "John"
+              quoteDate: "2025-12-01"
+    responses:
+      201:
+        description: Quote created successfully.
+        body:
+          application/json:
+            type: Quote
+            example:
+              {
+                "id": 2,
+                "quote": "Integration is like plumbing: nobody notices when it works.",
+                "author": "John",
+                "quoteDate": "2025-12-01"
+              }
+      400:
+        body:
+          application/json:
+            type: ErrorResponse
+            example:
+              {
+                "message": "Invalid request payload.",
+                "details": "quoteDate must be in format yyyy-MM-dd."
+              }

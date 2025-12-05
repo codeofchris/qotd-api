@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:db="http://www.mulesoft.org/schema/mule/db" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd">
+	<sub-flow name="get-quotes-subflow" doc:id="5ebff732-c244-4f70-b59f-8179db421a11" >
+		<choice doc:name="Check Date" doc:id="3c5903a3-9a34-4f43-9e29-fab62656ebae" >
+			<when expression="#[isEmpty(attributes.queryParams.date)]">
+				<logger level="INFO" doc:name="Before Request" doc:id="53828377-bf7a-4230-8cbb-aaf4b6a7ad42" message='#["Before Get QOTD API Request"]'/>
+				<http:request method="GET" doc:name="Quote of the Day" doc:id="166efeed-9e3f-4398-b443-93d12c1ed27c" config-ref="ZenQuotes_HTTP_Request_configuration" path="/today"/>
+				<logger level="INFO" doc:name="After Request" doc:id="471b5e0a-4005-4c3c-b969-8a94f9688919" message='#["After Get QOTD API Request"]'/>
+				<ee:transform doc:name="Get Quotes Response" doc:id="963cc55d-5da3-41b8-9ff7-1d065ae3f501" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+  quote: payload[0].q,
+  author: payload[0].a,
+  quoteDate: now() as String {format: "yyyy-MM-dd"}
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</when>
+			<otherwise >
+				<logger level="INFO" doc:name="Before Request" doc:id="d536ba1a-8d3c-4add-ba6b-ef62622637c1" message='#["Before Get QOTD by Date from Database Request"]'/>
+				<db:select doc:name="Get Quote from DB" doc:id="f5fcf54d-5178-4e7c-88d6-510bdab5ac31" config-ref="QOTD_Database_Config">
+					<db:sql ><![CDATA[SELECT * FROM quotes WHERE quote_date = :quoteDate]]></db:sql>
+					<db:input-parameters ><![CDATA[#[{
+	quoteDate: attributes.queryParams.date
+}]]]></db:input-parameters>
+				</db:select>
+				<logger level="INFO" doc:name="After Request" doc:id="3a81fa75-8f64-4dbd-8a02-f13e789d6c77" message='#["After Get QOTD by Date from Database Request"]'/>
+				<ee:transform doc:name="Get Quotes from DB Response" doc:id="667f7706-bf91-42fe-bfad-853b6b89d929" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+  id: payload[0].id,
+  quote: payload[0].quote_text,
+  author: payload[0].author,
+  quoteDate: payload[0].quote_date
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</otherwise>
+		</choice>
+	</sub-flow>
+	<sub-flow name="insert-quote-subflow" doc:id="d0737ae9-c712-4258-a915-80998ec13ceb" >
+		<set-variable value="#[payload]" doc:name="Original Payload" doc:id="f99d9e44-dc8b-45fc-b7a2-61aa29af6c7f" variableName="originalPayload"/>
+		<db:insert doc:name="Quote" doc:id="baf1486d-f6ed-44bb-8f39-50c876489cdb" config-ref="QOTD_Database_Config">
+			<db:sql ><![CDATA[INSERT INTO qotd_db.quotes (quote_text, author, quote_date) 
+VALUES (:quoteText, :author, :quoteDate)]]></db:sql>
+			<db:input-parameters ><![CDATA[#[{
+	quoteText: payload.quote,
+	author: payload.author,
+	quoteDate: payload.quoteDate
+}]]]></db:input-parameters>
+		</db:insert>
+		<ee:transform doc:name="Insert Quote Response" doc:id="536e21c2-e8c6-4af9-8fcf-9701eb551758" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+	message: "Quote inserted successfully",
+	quote: vars.originalPayload.quote,
+	author: vars.originalPayload.author,
+	quoteDate: vars.originalPayload.quoteDate
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	</sub-flow>
+</mule>

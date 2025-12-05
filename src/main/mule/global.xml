@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:api-gateway="http://www.mulesoft.org/schema/mule/api-gateway"
+	xmlns:db="http://www.mulesoft.org/schema/mule/db"
+	xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="
+http://www.mulesoft.org/schema/mule/api-gateway http://www.mulesoft.org/schema/mule/api-gateway/current/mule-api-gateway.xsd 
+http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd 
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/db http://www.mulesoft.org/schema/mule/db/current/mule-db.xsd">
+	<apikit:config name="qotd-api-config" api="qotd-api.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
+    <http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="c152096b-e2b8-4e8c-a8e6-5d0998a72e8b" >
+		<http:listener-connection host="0.0.0.0" port="${http.port}" />
+	</http:listener-config>
+	<http:request-config name="ZenQuotes_HTTP_Request_configuration" doc:name="HTTP Request configuration" doc:id="f2b54edc-a82f-418e-b533-fc145f45a09c" basePath="/api" >
+		<http:request-connection host="zenquotes.io" />
+	</http:request-config>
+	<db:config name="QOTD_Database_Config" doc:name="Database Config" doc:id="ea7ed5be-8742-4783-b6ba-b359b896bf20" >
+		<db:my-sql-connection host="qotd-db.chyqcoima944.ap-southeast-1.rds.amazonaws.com" port="3306" user="admin" database="qotd_db" password="&lt;Insert Password Here&gt;"/>
+	</db:config>
+	<api-gateway:autodiscovery apiId="20631858" ignoreBasePath="true" doc:name="API Autodiscovery" doc:id="ad1e7c50-d418-41e5-9c88-9f76732d45de" flowRef="qotd-api-main" />
+</mule>

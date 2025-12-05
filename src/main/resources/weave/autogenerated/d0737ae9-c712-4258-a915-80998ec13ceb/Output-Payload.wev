@@ -1,0 +1,9 @@
+%dw 2.0
+
+type auto_d0737ae9_c712_4258_a915_80998ec13ceb_Output_Payload = {|
+  affectedRows?: Number, 
+  generatedKeys?: { _?: Number }
+|} {"typeAlias": "StatementResult",
+"typeId": "org.mule.extension.db.api.StatementResult",
+"class": "org.mule.extension.db.api.StatementResult"}
+
